@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Put Hedge Simulator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg: #0a0c10;
+    --surface: #111418;
+    --surface2: #181c22;
+    --border: #252a33;
+    --accent: #00d4aa;
+    --accent2: #4a9eff;
+    --red: #ff4d6a;
+    --green: #00d4aa;
+    --yellow: #f5c842;
+    --text: #e2e8f0;
+    --muted: #6b7280;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    min-height: 100vh;
+    padding: 16px;
+  }
+
+  .header {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 12px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+
+  .header h1 {
+    font-family: var(--mono);
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+  }
+
+  .header span {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  @media (max-width: 600px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px;
+  }
+
+  .card-title {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+  }
+
+  .field {
+    margin-bottom: 10px;
+  }
+
+  label {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 4px;
+    font-family: var(--mono);
+  }
+
+  input[type="number"], input[type="date"] {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 14px;
+    padding: 7px 10px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  input:focus {
+    border-color: var(--accent);
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .range-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .range-val {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--accent);
+    min-width: 52px;
+    text-align: right;
+  }
+
+  .btn {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 5px;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 10px 20px;
+    cursor: pointer;
+    width: 100%;
+    letter-spacing: 0.04em;
+    transition: opacity 0.15s;
+    margin-top: 4px;
+  }
+
+  .btn:hover { opacity: 0.85; }
+
+  .results {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .results-header {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+
+  .results-body {
+    padding: 14px;
+  }
+
+  .result-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .result-row:last-child { border-bottom: none; }
+
+  .result-label {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+
+  .result-val {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .result-val.pos { color: var(--green); }
+  .result-val.neg { color: var(--red); }
+  .result-val.neutral { color: var(--yellow); }
+
+  .big-result {
+    background: var(--surface2);
+    border-radius: 6px;
+    padding: 14px;
+    margin-top: 12px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .big-num {
+    text-align: center;
+  }
+
+  .big-num .label {
+    font-size: 10px;
+    color: var(--muted);
+    font-family: var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .big-num .val {
+    font-family: var(--mono);
+    font-size: 22px;
+    font-weight: 600;
+  }
+
+  .scenario-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    margin-top: 14px;
+  }
+
+  @media (max-width: 600px) {
+    .scenario-grid { grid-template-columns: repeat(3, 1fr); }
+    .big-result { grid-template-columns: 1fr; }
+  }
+
+  .scenario-cell {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 8px 4px;
+    text-align: center;
+  }
+
+  .scenario-cell .s-move {
+    font-size: 10px;
+    color: var(--muted);
+    font-family: var(--mono);
+    margin-bottom: 3px;
+  }
+
+  .scenario-cell .s-pnl {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .hidden { display: none; }
+
+  .note {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 14px;
+    font-family: var(--mono);
+    line-height: 1.6;
+  }
+
+  .live-bar {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .live-bar span {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    flex: 1;
+  }
+
+  .live-btn {
+    background: transparent;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 5px 12px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.15s;
+    white-space: nowrap;
+  }
+
+  .live-btn:hover {
+    background: rgba(0,212,170,0.12);
+  }
+
+  .tag {
+    display: inline-block;
+    background: rgba(0,212,170,0.12);
+    color: var(--accent);
+    border-radius: 3px;
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 6px;
+    margin-left: 6px;
+  }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 14px 0;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>⬛ PUT HEDGE SIMULATOR</h1>
+  <span>Black-Scholes · Nifty · OTM Puts</span>
+</div>
+
+
+
+<!-- Live Data Bar -->
+<div class="live-bar">
+  <span>📡 Check live data, then update fields below manually.</span>
+  <a class="live-btn" href="https://www.nseindia.com/market-data/live-equity-market" target="_blank">Nifty Level ↗</a>
+  <a class="live-btn" href="https://www.nseindia.com/market-data/india-vix" target="_blank">India VIX ↗</a>
+  <a class="live-btn" href="https://www.nseindia.com/market-data/search-results?q=NIFTY" target="_blank">Nifty Options Chain ↗</a>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <div class="card-title">Portfolio Parameters</div>
+
+    <div class="field">
+      <label>FUND SIZE (₹ Cr)</label>
+      <input type="number" id="fundSize" value="100" min="1" step="1">
+    </div>
+
+    <div class="field">
+      <label>EQUITY ALLOCATION (%)</label>
+      <div class="range-row">
+        <input type="range" id="equityPct" min="0" max="100" value="30" oninput="document.getElementById('equityPctVal').textContent=this.value+'%'">
+        <div class="range-val" id="equityPctVal">30%</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>NIFTY — CURRENT LEVEL</label>
+      <input type="number" id="spot" value="24900" min="1" step="50">
+    </div>
+
+    <div class="field">
+      <label>PUT STRIKE</label>
+      <input type="number" id="strike" value="25000" min="1" step="50">
+    </div>
+
+    <div class="field">
+      <label>EXPIRY DATE</label>
+      <input type="date" id="expiry">
+    </div>
+  </div>
+
+  <!-- RIGHT: Option + Scenario -->
+  <div class="card">
+    <div class="card-title">Option & Scenario</div>
+
+    <div class="field">
+      <label>IMPLIED VOL — STARTING / CURRENT VIX (%)</label>
+      <div class="range-row">
+        <input type="range" id="iv1" min="5" max="80" value="15" step="0.5" oninput="syncIV2(this.value)">
+        <div class="range-val" id="iv1Val">15%</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>IMPLIED VOL — STRESS (default: VIX + 3%) (%)</label>
+      <div class="range-row">
+        <input type="range" id="iv2" min="5" max="80" value="18" step="0.5" oninput="document.getElementById('iv2Val').textContent=this.value+'%'">
+        <div class="range-val" id="iv2Val">18%</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>HEDGE RATIO (100% = full equity hedge at strike)</label>
+      <div class="range-row">
+        <input type="range" id="hedgePct" min="0" max="200" value="100" step="5" oninput="document.getElementById('hedgePctVal').textContent=this.value+'%'">
+        <div class="range-val" id="hedgePctVal">100%</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>MARKET MOVE SCENARIO (%)</label>
+      <div class="range-row">
+        <input type="range" id="movePct" min="-50" max="30" value="-10" step="1" oninput="document.getElementById('movePctVal').textContent=(this.value>0?'+':'')+this.value+'%'">
+        <div class="range-val" id="movePctVal">-10%</div>
+      </div>
+    </div>
+
+    <button class="btn" onclick="calculate()">▶ RUN SCENARIO</button>
+  </div>
+</div><!-- end grid -->
+
+<!-- Results -->
+<div class="results" id="resultsPanel">
+  <div class="results-header">SCENARIO OUTPUT <span id="scenarioTag"></span></div>
+  <div class="results-body">
+
+    <div class="result-row">
+      <div class="result-label">Equity book (₹ Cr)</div>
+      <div class="result-val" id="r_equityBook">—</div>
+    </div>
+    <div class="result-row">
+      <div class="result-label">Notional hedged (₹ Cr)</div>
+      <div class="result-val" id="r_notional">—</div>
+    </div>
+    <div class="result-row">
+      <div class="result-label">No. of put contracts (lot=50)</div>
+      <div class="result-val" id="r_contracts">—</div>
+    </div>
+    <div class="result-row">
+      <div class="result-label">Put premium — initial (₹ Cr)</div>
+      <div class="result-val" id="r_premium">—</div>
+    </div>
+    <div class="result-row">
+      <div class="result-label">Put premium — new scenario (₹ Cr)</div>
+      <div class="result-val" id="r_premNew">—</div>
+    </div>
+    <div class="result-row">
+      <div class="result-label">Days to expiry</div>
+      <div class="result-val" id="r_dte">—</div>
+    </div>
+    <div class="result-row">
+      <div class="result-label">Moneyness (strike / new spot)</div>
+      <div class="result-val" id="r_moneyness">—</div>
+    </div>
+
+    <div class="big-result">
+      <div class="big-num">
+        <div class="label">Equity P&L (₹ Cr)</div>
+        <div class="val" id="r_eqPnl">—</div>
+      </div>
+      <div class="big-num">
+        <div class="label">Hedge P&L (₹ Cr)</div>
+        <div class="val" id="r_hedgePnl">—</div>
+      </div>
+      <div class="big-num">
+        <div class="label">Net Fund P&L (₹ Cr)</div>
+        <div class="val" id="r_netPnl">—</div>
+      </div>
+      <div class="big-num">
+        <div class="label">Net Fund P&L (%)</div>
+        <div class="val" id="r_netPct">—</div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="card-title">SWEEP — MARKET MOVES (net fund P&L %)</div>
+    <div class="scenario-grid" id="sweepGrid"></div>
+
+    <div class="note" id="noteBox"></div>
+  </div>
+</div>
+
+<script>
+  function syncIV2(v1) {
+    const v1f = parseFloat(v1);
+    document.getElementById('iv1Val').textContent = v1f + '%';
+    const iv2el = document.getElementById('iv2');
+    const stress = Math.min(80, v1f + 3);
+    iv2el.value = stress;
+    document.getElementById('iv2Val').textContent = stress.toFixed(1) + '%';
+  }
+
+  // Set default expiry to ~1 month from today
+  document.getElementById('expiry').value = '2026-03-27';
+
+  function norm_cdf(x) {
+    const a1=0.254829592,a2=-0.284496736,a3=1.421413741,a4=-1.453152027,a5=1.061405429,p=0.3275911;
+    const sign = x < 0 ? -1 : 1;
+    x = Math.abs(x)/Math.sqrt(2);
+    const t = 1/(1+p*x);
+    const y = 1 - (((((a5*t+a4)*t)+a3)*t+a2)*t+a1)*t*Math.exp(-x*x);
+    return 0.5*(1+sign*y);
+  }
+
+  function bsPut(S, K, T, r, sigma) {
+    if (T <= 0) return Math.max(0, K - S);
+    const d1 = (Math.log(S/K) + (r + 0.5*sigma*sigma)*T) / (sigma*Math.sqrt(T));
+    const d2 = d1 - sigma*Math.sqrt(T);
+    return K*Math.exp(-r*T)*norm_cdf(-d2) - S*norm_cdf(-d1);
+  }
+
+  function fmt(v, dp=2) {
+    const sign = v >= 0 ? '+' : '';
+    return sign + v.toFixed(dp);
+  }
+
+  function fmtCr(v) {
+    const sign = v >= 0 ? '+' : '';
+    return sign + Math.abs(v).toFixed(2) + (v<0?'':' ');
+  }
+
+  function setVal(id, text, cls='') {
+    const el = document.getElementById(id);
+    el.textContent = text;
+    el.className = 'result-val ' + cls;
+  }
+
+  function calculate() {
+    // Inputs
+    const fundSize  = parseFloat(document.getElementById('fundSize').value);
+    const equityPct = parseFloat(document.getElementById('equityPct').value) / 100;
+    const spot0     = parseFloat(document.getElementById('spot').value);
+    const strike    = parseFloat(document.getElementById('strike').value);
+    const iv1       = parseFloat(document.getElementById('iv1').value) / 100;
+    const iv2       = parseFloat(document.getElementById('iv2').value) / 100;
+    const hedgePct  = parseFloat(document.getElementById('hedgePct').value) / 100;
+    const movePct   = parseFloat(document.getElementById('movePct').value) / 100;
+    const expiryStr = document.getElementById('expiry').value;
+
+    // Derived
+    const equityBook = fundSize * equityPct;
+    const r = 0;
+    const fwd_rate = 0.06;
+
+    // Days to expiry
+    const expiryDate = new Date(expiryStr);
+    const todayMs = new Date();
+    todayMs.setHours(0,0,0,0);
+    const dte = Math.max(0, Math.round((expiryDate - todayMs) / 86400000));
+    const T = dte / 365;
+
+    // Forward-adjusted spot (6% annualized cost of carry)
+    const fwdSpot0 = spot0 * Math.exp(fwd_rate * T);
+
+    // Notional hedged = equityBook * hedgePct
+    const notionalHedged = equityBook * hedgePct;
+
+    // Number of contracts (Nifty lot = 50)
+    // Notional per contract = strike * 50 (approx, we use spot for # of contracts needed)
+    const contractsNeeded = Math.round((notionalHedged * 1e7) / (spot0 * 50));
+
+    // Initial put price (use fwd spot for pricing with r=0, carry embedded in fwd)
+    const putPrice0 = bsPut(fwdSpot0, strike, T, 0, iv1);
+
+    // Total premium
+    const totalPremium = putPrice0 * contractsNeeded * 50 / 1e7; // in Cr
+
+    // New spot after move
+    const spot1 = spot0 * (1 + movePct);
+    const fwdSpot1 = spot1 * Math.exp(fwd_rate * T);
+
+    // New put price
+    const putPrice1 = bsPut(fwdSpot1, strike, T, 0, iv2);
+    const totalPremNew = putPrice1 * contractsNeeded * 50 / 1e7;
+
+    // P&L
+    const eqPnl   = equityBook * movePct; // equity moves proportionally
+    const hedgePnl = (putPrice1 - putPrice0) * contractsNeeded * 50 / 1e7;
+    const netPnl   = eqPnl + hedgePnl;
+    const netPct   = (netPnl / fundSize) * 100;
+
+    const moneyness = ((strike / spot1) * 100).toFixed(1);
+
+    // Display
+    setVal('r_equityBook', '₹' + equityBook.toFixed(2) + ' Cr');
+    setVal('r_notional', '₹' + notionalHedged.toFixed(2) + ' Cr');
+    setVal('r_contracts', contractsNeeded.toLocaleString());
+    setVal('r_premium', '₹' + totalPremium.toFixed(3) + ' Cr');
+    setVal('r_premNew', '₹' + totalPremNew.toFixed(3) + ' Cr');
+    setVal('r_dte', dte + ' days');
+    setVal('r_moneyness', moneyness + '%');
+
+    const eqCls  = eqPnl >= 0 ? 'pos' : 'neg';
+    const hCls   = hedgePnl >= 0 ? 'pos' : 'neg';
+    const netCls = netPnl >= 0 ? 'pos' : 'neg';
+
+    setVal('r_eqPnl',   (eqPnl >= 0 ? '+' : '') + eqPnl.toFixed(2), eqCls);
+    setVal('r_hedgePnl',(hedgePnl >= 0 ? '+' : '') + hedgePnl.toFixed(2), hCls);
+    setVal('r_netPnl',  (netPnl >= 0 ? '+' : '') + netPnl.toFixed(2), netCls);
+    setVal('r_netPct',  (netPct >= 0 ? '+' : '') + netPct.toFixed(2) + '%', netCls);
+
+    document.getElementById('scenarioTag').textContent = 
+      'Market ' + (movePct >= 0 ? '+' : '') + (movePct*100).toFixed(0) + '% | VIX: ' + (iv1*100).toFixed(0) + '→' + (iv2*100).toFixed(0) + '%';
+
+    // Sweep
+    const moves = [-30, -20, -15, -10, -5, 0, 5, 10, 20];
+    const grid = document.getElementById('sweepGrid');
+    grid.innerHTML = '';
+    moves.forEach(m => {
+      const mFrac = m / 100;
+      const s1 = spot0 * (1 + mFrac);
+      const fs1 = s1 * Math.exp(fwd_rate * T);
+      const pp1 = bsPut(fs1, strike, T, 0, iv2);
+      const hpnl = (pp1 - putPrice0) * contractsNeeded * 50 / 1e7;
+      const epnl = equityBook * mFrac;
+      const npnl = epnl + hpnl;
+      const npct = (npnl / fundSize) * 100;
+      const cls  = npct >= 0 ? 'color:#00d4aa' : 'color:#ff4d6a';
+      const cell = document.createElement('div');
+      cell.className = 'scenario-cell';
+      cell.innerHTML = `<div class="s-move">${m >= 0 ? '+' : ''}${m}%</div>
+        <div class="s-pnl" style="${cls}">${npct >= 0 ? '+' : ''}${npct.toFixed(1)}%</div>`;
+      // Highlight selected
+      if (m === Math.round(movePct * 100)) cell.style.border = '1px solid #00d4aa';
+      grid.appendChild(cell);
+    });
+
+    // Note
+    const inMoney = spot1 < strike ? '✓ Put IN the money' : '— Put out of money';
+    document.getElementById('noteBox').textContent =
+      `Fwd spot (6% p.a.): ${fwdSpot0.toFixed(0)} → ${fwdSpot1.toFixed(0)} | ` +
+      `Put initial: ₹${putPrice0.toFixed(1)} | Put new: ₹${putPrice1.toFixed(1)} | ${inMoney} | ` +
+      `Rest of portfolio assumed flat.`;
+  }
+
+  // Run on load
+  calculate();
+</script>
+</body>
+</html>
